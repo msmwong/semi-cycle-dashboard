@@ -1,8 +1,8 @@
 name: Daily update
 on:
   schedule:
-    # 22:47 UTC Mon-Fri = 06:47 HKT Tue-Sat, after the US close
-    - cron: "47 22 * * 1-5"
+    # 22:47 UTC every day = 06:47 HKT every day, after the US close
+    - cron: "47 22 * * *"
   workflow_dispatch:
 permissions:
   contents: write

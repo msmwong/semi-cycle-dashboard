@@ -25,7 +25,7 @@ After a Micron report, add the new quarter to `quarters`, replace `guide`, and a
 
 ## Daily update
 
-`.github/workflows/daily-update.yml` runs at 22:47 UTC Monday to Friday (06:47 Hong Kong time, Tuesday to Saturday). It runs the tests, then `scripts/update.py`, and commits `data/data.json`. No packages or secrets are needed. If a source fails, the old values stay and the page says which one.
+`.github/workflows/daily-update.yml` runs every day at 22:47 UTC (06:47 Hong Kong time). Prices do not change at weekends, but DRAM quotes can. It runs the tests, then `scripts/update.py`, and commits `data/data.json`. No packages or secrets are needed. If a source fails, the old values stay and the page says which one.
 
 ## Sources and limits
 
