@@ -46,13 +46,18 @@ def daily_closes(symbol):
     closes = ticker.history(period="2y", interval="1d", auto_adjust=False)["Close"].dropna()
     rows = [(ts.date(), float(v)) for ts, v in closes.items()]
     # Yahoo sometimes leaves out the latest session's bar; the quote still has it.
-    meta = ticker.get_history_metadata() or {}
+    return add_quote(rows, ticker.get_history_metadata() or {})
+
+
+def add_quote(rows, meta):
+    """Append the regular-session quote if it is newer than the last daily bar."""
     price, when = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
-    if rows and price and isinstance(when, (int, float)):
-        d = (datetime.fromtimestamp(when, tz=timezone.utc)
-             + timedelta(seconds=meta.get("gmtoffset") or 0)).date()
-        if d > rows[-1][0]:
-            rows.append((d, float(price)))
+    if not rows or price is None or when is None:
+        return rows
+    if isinstance(when, (int, float)):  # raw seconds; yfinance may also return a local datetime
+        when = datetime.fromtimestamp(when, tz=timezone.utc) + timedelta(seconds=meta.get("gmtoffset") or 0)
+    if when.date() > rows[-1][0]:
+        rows = rows + [(when.date(), float(price))]
     return rows
 
 

@@ -2,7 +2,7 @@ import copy
 import json
 import sys
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,16 @@ class Tests(unittest.TestCase):
     def test_holiday_friday_uses_thursday_close(self):
         rows = [r for r in daily() if r[0] != date(2026, 12, 18)]
         self.assertEqual(update.to_weekly(rows)[-2], ["2026-12-18", 996.0])
+
+    def test_missing_latest_bar_comes_from_quote(self):
+        rows = [(date(2026, 12, 18), 806.37)]
+        est = timezone(timedelta(hours=-5))
+        close = datetime(2026, 12, 21, 16, 0, tzinfo=est)
+        for when in (close, int(close.timestamp())):
+            meta = {"regularMarketPrice": 800.0, "regularMarketTime": when, "gmtoffset": -18000}
+            self.assertEqual(update.add_quote(rows, meta)[-1], (date(2026, 12, 21), 800.0))
+        old = {"regularMarketPrice": 1.0, "regularMarketTime": datetime(2026, 12, 18, 16, tzinfo=est)}
+        self.assertEqual(update.add_quote(rows, old), rows)
 
     def test_pe_uses_open_series_only(self):
         p = {"sectors": {"x": {"ticker": "SOX", "series": [{"date": "2011-01-07", "value": 1}],
