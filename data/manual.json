@@ -1,0 +1,70 @@
+{
+ "note": "Edit after each Micron report. Revenue in $bn.",
+ "micron": {
+  "quarters": [
+   [
+    "FQ2 25",
+    8.05
+   ],
+   [
+    "FQ3 25",
+    9.3
+   ],
+   [
+    "FQ4 25",
+    11.32
+   ],
+   [
+    "FQ1 26",
+    13.64
+   ],
+   [
+    "FQ2 26",
+    23.86
+   ],
+   [
+    "FQ3 26",
+    41.46
+   ],
+   [
+    "FQ4 26",
+    54.23
+   ],
+   [
+    "FQ1 27",
+    63.61
+   ]
+  ],
+  "guide": {
+   "quarter": "FQ2 27",
+   "revenue": 68.0,
+   "plusMinus": 1.5,
+   "issued": "2026-12-17"
+  },
+  "ttmEps": [
+   {
+    "from": "2026-09-30",
+    "eps": 75.52
+   },
+   {
+    "from": "2026-12-17",
+    "eps": 110.67
+   }
+  ],
+  "source": "Micron press releases (SEC 8-K). Trailing EPS is non-GAAP, last four quarters."
+ },
+ "peHighSeed": [
+  [
+   "2026-01-16",
+   26.28
+  ],
+  [
+   "2026-02-20",
+   25.63
+  ],
+  [
+   "2026-07-10",
+   24.33
+  ]
+ ]
+}

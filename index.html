@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Semi cycle monitor</title>
+<meta name="claude:search" content="Dashboard that tracks the semiconductor cycle. It compares the current SOX forward P/E low and memory stocks with past cycles, and shows trough features, downturn warnings, DRAM prices, Micron revenue, scenario levels and return tables.">
+<meta name="description" content="SOX and memory: where the current P/E low sits against past semiconductor cycles.">
+<script>try{var t=localStorage.getItem('semi-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{color-scheme:light;--bg:#f3f5f7;--card:#fff;--ink:#17212b;--ink2:#5a6773;--line:#dbe1e6;--grid:#e8ecef;--now:#257de0;--alt:#f47230;--past:#b3bdc6;--good:#0a7d1b;--bad:#c22f30;--soft:#eef3f8;--band:rgba(37,125,224,.10)}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme=light])){color-scheme:dark;--bg:#11161b;--card:#191f26;--ink:#edf1f4;--ink2:#a0acb7;--line:#303a44;--grid:#29323b;--now:#338ced;--alt:#e76624;--past:#596671;--good:#4cc75c;--bad:#f07b7c;--soft:#202933;--band:rgba(51,140,237,.15)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11161b;--card:#191f26;--ink:#edf1f4;--ink2:#a0acb7;--line:#303a44;--grid:#29323b;--now:#338ced;--alt:#e76624;--past:#596671;--good:#4cc75c;--bad:#f07b7c;--soft:#202933;--band:rgba(51,140,237,.15)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 18px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+h1{font-size:28px;line-height:1.2;margin:0;letter-spacing:-.02em}h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}h3{font-size:15px;margin:0}
+p{margin:0}.sub,.note{color:var(--ink2)}.note{font-size:13px}.sub{margin-top:4px}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:20px;overflow-x:auto}
+nav a{color:var(--ink2);text-decoration:none;padding:11px 0;font-size:14px;white-space:nowrap}nav a:hover{color:var(--ink)}
+section{padding:28px 0 4px}.lede{max-width:76ch;margin-bottom:14px;color:var(--ink2)}
+.verdict{font-size:18px;max-width:72ch;margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:8px}
+.tile{padding:14px 16px;border-left:1px solid var(--line)}.tile:first-child{border-left:0}
+.tile .k{font-size:13px;color:var(--ink2)}.tile .v{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.3}.tile .d{font-size:13px;color:var(--ink2)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.g2>*{min-width:0}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card.wide{margin-bottom:16px}.card .note{margin-top:2px}.chart{margin-top:10px;position:relative}.chart svg{display:block;width:100%;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-top:8px}.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}svg .lab{fill:var(--ink);font-weight:600}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:6px;max-width:240px;opacity:0;z-index:9}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:8px 12px;text-align:right;border-top:1px solid var(--grid);white-space:nowrap}
+thead th{border-top:0;color:var(--ink2);font-weight:500;font-size:13px}th:first-child,td:first-child{text-align:left}.l{text-align:left!important}
+tr.now td{background:var(--soft);font-weight:650}tr.med td{border-top:1px solid var(--line);font-weight:600}
+.checks td{white-space:normal;text-align:left;vertical-align:top}.checks th{text-align:left}.st{font-weight:600;white-space:nowrap!important}.good{color:var(--good)}.bad{color:var(--bad)}
+.grid td{text-align:center;padding:10px 6px}.grid th{text-align:center}.grid th:first-child{text-align:left}.grid small{display:block;font-size:12px;opacity:.85}
+td.up{background:color-mix(in srgb,var(--now) calc(var(--a)*1%),var(--card))}td.dn{background:color-mix(in srgb,var(--alt) calc(var(--a)*1%),var(--card))}
+.stack>*+*{margin-top:16px}a{color:var(--now)}details{margin-top:12px}summary{cursor:pointer;color:var(--ink2);font-size:13px}
+.warn{border-left:3px solid var(--alt);padding:8px 12px;background:var(--card);margin-bottom:14px;font-size:14px}
+footer{padding-top:28px;padding-bottom:48px;color:var(--ink2);font-size:13px}footer p+p{margin-top:8px}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:1fr 1fr}.tile{border-top:1px solid var(--line)}.tile:nth-child(odd){border-left:0}.tile:nth-child(-n+2){border-top:0}h1{font-size:24px}.wrap{padding:0 16px}.checks thead{display:none}.checks tr{display:block;padding:10px 0;border-top:1px solid var(--grid)}.checks tr:first-child{border-top:0}.checks td{display:block;border:0;padding:1px 14px}.checks td[data-l]::before{content:attr(data-l) ": ";color:var(--ink2)}th,td{padding:8px 9px}.grid{table-layout:fixed}.grid th:first-child{width:19%;white-space:normal}.grid td{padding:9px 1px;font-size:12px}.grid td small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div class="wrap"><header><div class="top"><div><h1>Semi cycle monitor</h1><p class="sub" id="asof">Loading data</p></div><button id="theme" type="button">Switch theme</button></div></header></div>
+<nav aria-label="Sections"><div class="wrap"><a href="#signals">Signals</a><a href="#sox">SOX</a><a href="#memory">Memory</a><a href="#history">Past cycles</a><a href="#stocks">Stocks</a></div></nav>
+<main class="wrap" id="main" hidden>
+<section id="signals"><div id="errors"></div><p class="verdict" id="verdict"></p><div class="tiles" id="tiles"></div>
+<div class="g2" style="margin-top:16px"><div><h2>Does it look like past lows?</h2><p class="lede" id="lowIntro"></p><div class="scroll"><table class="checks" id="lows"></table></div></div>
+<div><h2>Is the downturn arriving?</h2><p class="lede">These track the earnings side. Cuts followed the P/E low in five of ten SOX cases, and the index was higher a year later in four of them.</p><div class="scroll"><table class="checks" id="warns"></table></div></div></div></section>
+<section id="sox"><h2>SOX</h2><p class="lede" id="soxLede"></p>
+<div class="card wide"><h3>Path after the P/E low</h3><p class="note">Weekly closes, low = 100</p><div class="chart" id="cPath"></div><div class="legend" id="lPath"></div></div>
+<div class="g2"><div class="card"><h3>Forward P/E</h3><p class="note">Shaded: range of past lows, 8.8x to 17.3x (2004 excluded)</p><div class="chart" id="cPe"></div></div>
+<div class="card"><h3>Implied forward EPS</h3><p class="note">SOX divided by forward P/E, index points</p><div class="chart" id="cEps"></div></div></div>
+<div class="card" style="margin-top:16px"><h3>What an earnings cut would mean for SOX</h3><p class="note" id="scNote"></p><div class="scroll" style="border:0;margin-top:8px"><table class="grid" id="scenario"></table></div></div></section>
+<section id="memory"><h2>Memory</h2><p class="lede" id="memLede"></p>
+<div class="g2"><div class="card"><h3>DDR5 16Gb: spot against contract</h3><p class="note">USD per chip. Contract is monthly with gaps</p><div class="chart" id="cDram"></div><div class="legend" id="lDram"></div></div>
+<div class="card"><h3>DRAM contract price change</h3><p class="note">Conventional DRAM, % on quarter, midpoint of TrendForce range</p><div class="chart" id="cQoq"></div></div>
+<div class="card"><h3>Micron revenue</h3><p class="note">$bn by fiscal quarter, with growth on the prior quarter</p><div class="chart" id="cRev"></div></div>
+<div class="card"><h3>Micron around its P/E lows</h3><p class="note">Low = 100. Past cycles use month-ends</p><div class="chart" id="cMu"></div><div class="legend" id="lMu"></div></div></div></section>
+<section id="history"><h2>Past cycles</h2><p class="lede">Returns are measured to and from the P/E low. The current row treats the lowest reading so far as the bottom, which can only be confirmed later.</p>
+<div class="stack"><div><h3 style="margin-bottom:8px">SOX</h3><div class="scroll"><table id="tSox"></table></div></div><div><h3 style="margin-bottom:8px">Micron</h3><div class="scroll"><table id="tMu"></table></div></div></div></section>
+<section id="stocks"><h2>Stocks</h2><p class="lede" id="stLede"></p><div class="scroll"><table id="tStocks"></table></div></section>
+</main>
+<footer class="wrap"><p>Prices: Yahoo Finance, weekly closes. Forward P/E from August 2026: <a href="https://historyofmarket.com/semi/semi-fwdpe/">History of Market</a> (CC BY 4.0). Past P/E lows are rounded readings from the same site. DRAM: <a href="https://github.com/msmwong/memory-price-dashboard">Memory Price Dashboard</a>, which collects TrendForce and other public quotes. Micron: company releases, updated by hand each quarter.</p>
+<p>Implied EPS also moves when index weights change. Ten SOX cases and four Micron cases are small samples. This page is for research and is not investment advice.</p></footer>
+<div id="tip" role="status"></div>
+<script>/*INLINE*/</script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const get=f=>window.__DATA__?window.__DATA__[f]:fetch('data/'+f+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(f);return r.json()});
+let D,H,M;try{[D,H,M]=await Promise.all(['data','history','manual'].map(get))}catch(e){$('asof').textContent='The data files could not be loaded. Open this page through GitHub Pages or a local web server.';return}
+const day=s=>Date.parse(s+'T00:00:00Z')/864e5,last=a=>a[a.length-1];
+const fmtD=(s,y)=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:y?'numeric':undefined,timeZone:'UTC'});
+const n0=x=>Math.round(x).toLocaleString('en-US'),pct=(x,d=0)=>{const v=x*100,r=v.toFixed(d);return (Number(r)>0?'+':'')+(Number(r)===0?(0).toFixed(d):r)+'%'},med=a=>{a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const at=(w,d,slack=12)=>{let r=null;for(const p of w)if(day(p[0])<=d+.5)r=p;return r&&d-day(r[0])<=slack?r[1]:null};
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+
+// Derived numbers
+const sox=D.sox,pe=D.soxPe,now=last(sox),mu=D.stocks.find(s=>s.symbol==='MU').weekly;
+const eps=sox.map(([d,c])=>{const p=pe.filter(q=>day(q[0])<=day(d)&&day(d)-day(q[0])<=1);return p.length?{d,c,pe:last(p)[1],e:c/last(p)[1]}:null}).filter(Boolean);
+const low=eps.reduce((a,b)=>b.pe<a.pe?b:a),L=day(low.d),E=last(eps),peNow=last(pe);
+const chg=(w,d,wk)=>{const a=at(w,d),b=at(w,d-wk*7);return a&&b?a/b-1:null};
+const s6=chg(sox,L,26),s12=chg(sox,L,52),since=now[1]/low.c-1,wks=(day(now[0])-L)/7;
+const hiPe=Math.max(...[...M.peHighSeed,...pe].filter(p=>L-day(p[0])<=365&&day(p[0])<=L).map(p=>p[1])),derate=low.pe/hiPe-1;
+const after=sox.filter(p=>day(p[0])>L),held=after.length?after.every(p=>p[1]>=low.c):null;
+const muPk=mu.reduce((a,b)=>b[1]>a[1]?b:a),muLow=mu.filter(p=>day(p[0])>=day(muPk[0])).reduce((a,b)=>b[1]<a[1]?b:a),mL=day(muLow[0]),muNow=last(mu);
+const m6=chg(mu,mL,26),m12=chg(mu,mL,52),mSince=muNow[1]/muLow[1]-1;
+const ttm=d=>last(M.micron.ttmEps.filter(t=>day(t.from)<=d))?.eps,q=M.micron.quarters,G=M.micron.guide,guide=G.revenue/last(q)[1]-1;
+const epsPk=eps.reduce((a,b)=>b.e>a.e?b:a),epsOff=E.e/epsPk.e-1;
+const spot=D.memory.spot,con=D.memory.contract,sp=last(spot),cn=last(con),prem=sp[1]/cn[1]-1,spPk=spot.reduce((a,b)=>b[1]>a[1]?b:a);
+const mid=x=>(x[1]+x[2])/2,qoq=D.memory.qoq,today=new Date(now[0]),cq=(Math.floor(today.getUTCMonth()/3)+1)+'Q'+String(today.getUTCFullYear()).slice(2),qi=Math.max(1,qoq.findIndex(x=>x[0]===cq)),qn=qoq[qi+1]||qoq[qi];
+const gPrev=last(q)[1]/q[q.length-2][1]-1;
+
+// Header
+$('asof').textContent=`Prices to ${fmtD(now[0],1)}, forward P/E to ${fmtD(peNow[0],1)}`;
+if(D.errors&&D.errors.length){const w=el('div','Not refreshed in the last update, older values shown: '+D.errors.map(e=>e.split(':')[0]).join(', ')+'.','warn');$('errors').append(w)}
+const stale=(Date.now()/864e5)-day(now[0]);if(stale>6)$('errors').append(el('div',`Prices are ${Math.floor(stale)} days old. Check the daily update in GitHub Actions.`,'warn'));
+
+const lows=[
+['SOX forward P/E down 25% or more from its 12-month high',`${pct(derate)}, to ${low.pe.toFixed(1)}x`,'about 25% or more in all ten',derate<=-.245],
+['SOX down over the 6 months into the low',pct(s6),'-8% to -33%',s6<=-.08],
+['SOX flat or down over 12 months into the low',pct(s12),'0% to -35%',s12<=0],
+['SOX has held above the low since',`${pct(since)} after ${wks.toFixed(0)} weeks`,'held in eight of ten',held],
+['Micron down over 12 months into its low',pct(m12),'-12% to -56%',m12<=-.1],
+['Micron has guided revenue down 20% or more',`${pct(guide)} for ${G.quarter}`,'seen at the 2018 and 2022 lows',guide<=-.2]];
+const warns=[
+['Implied forward EPS is 3% or more below its peak',epsOff>-.0005?'at its high':`${pct(epsOff,1)} from ${fmtD(epsPk.d)}`,epsOff<=-.03],
+['DRAM spot is 5% or more below its peak',`${pct(sp[1]/spPk[1]-1)} from ${fmtD(spPk[0])}`,sp[1]/spPk[1]<=.95],
+['DDR5 spot has fallen below contract',`$${sp[1].toFixed(2)} against $${cn[1].toFixed(2)}`,prem<0],
+['DRAM contract price rises are slowing',`${pct(mid(qoq[qi])/100,1)} in ${qoq[qi][0]}, ${pct(mid(qn)/100,1)} forecast for ${qn[0]}`,mid(qn)<mid(qoq[qi])],
+['DRAM contract prices are forecast to fall',`${pct(mid(qn)/100,1)} forecast for ${qn[0]}`,mid(qn)<0],
+['Micron revenue growth is slowing',`${pct(gPrev)} last quarter, ${pct(guide)} guided`,guide<gPrev]];
+const yes=lows.filter(x=>x[3]).length,on=warns.filter(x=>x[2]).length;
+$('verdict').textContent=`${yes} of ${lows.length} features of past lows are present, and ${on} of ${warns.length} downturn warnings are on. `+(epsOff>-.03?'Forward earnings estimates have not been cut yet.':'Forward earnings estimates have started to fall.');
+$('lowIntro').textContent=`The low so far is ${fmtD(low.d,1)}, when SOX traded at ${low.pe.toFixed(1)}x forward earnings.`;
+const row=(cells)=>{const r=el('tr');cells.forEach(c=>r.append(c));return r},td=(t,c,l)=>{const e=el('td',t,c);if(l)e.dataset.l=l;return e};
+const head=(t,h,left=[0])=>{const r=el('tr');h.forEach((x,i)=>{const c=el('th',x,left.includes(i)?'l':'');c.scope='col';r.append(c)});const th=el('thead');th.append(r);t.append(th);const b=el('tbody');t.append(b);return b};
+let b=head($('lows'),['Feature','Now','At past lows','Present']);
+lows.forEach(x=>b.append(row([td(x[0]),td(x[1],'','Now'),td(x[2],'','Past lows'),td(x[3]==null?'– Too early':x[3]?'✓ Yes':'✕ No','st '+(x[3]?'good':''))])));
+b=head($('warns'),['Warning','Now','Status']);
+warns.forEach(x=>b.append(row([td(x[0]),td(x[1],'','Now'),td(x[2]?'▲ On':'○ Off','st '+(x[2]?'bad':''))])));
+
+const hi=w=>Math.max(...w.filter(p=>day(now[0])-day(p[0])<=371).map(p=>p[1]));
+[['SOX',n0(now[1]),`${pct(now[1]/hi(sox)-1)} from 52-week closing high`],['Forward P/E',peNow[1].toFixed(1)+'x',`Low so far ${low.pe.toFixed(1)}x`],['Implied forward EPS',n0(E.e),`${pct(E.e/eps[0].e-1)} since ${fmtD(eps[0].d)}`],['Micron','$'+n0(muNow[1]),`${pct(muNow[1]/hi(mu)-1)} from high, ${(muNow[1]/ttm(day(muNow[0]))).toFixed(1)}x trailing`],['DDR5 spot premium',pct(prem,1),`Spot over contract, ${fmtD(sp[0])}`]].forEach(t=>{const d=el('div',null,'tile');d.append(el('div',t[0],'k'),el('div',t[1],'v'),el('div',t[2],'d'));$('tiles').append(d)});
+
+// Text
+const wi=Math.min(52,Math.round(wks)),mw=med(H.sox.map(s=>s.path[wi]))/100-1,m26=med(H.sox.map(s=>s.p6))/100,m52=med(H.sox.map(s=>s.p12))/100;
+$('soxLede').textContent=`SOX has moved ${pct(since)} from the low in ${Math.round(wks)} weeks. The past median at this point was ${pct(mw)}. The median path from here points to about ${n0(Math.round(low.c*(1+m26)/50)*50)} six months after the low and ${n0(Math.round(low.c*(1+m52)/50)*50)} after twelve.`;
+$('memLede').textContent=`DDR5 spot has ${sp[1]<spPk[1]?`fallen ${Math.abs((sp[1]/spPk[1]-1)*100).toFixed(0)}% since ${fmtD(spPk[0])}`:'made a new high'} and now trades ${prem<0?'below':'above'} the latest contract price (${new Date(cn[0]).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}). Micron has moved ${pct(mSince)} from its ${fmtD(muLow[0])} low, against a past median of ${pct(med(H.mu.map(s=>s.p6))/100)} after six months.`;
+
+// Charts
+const tip=$('tip');const show=(ev,lines)=>{tip.replaceChildren(...lines.map((l,i)=>{const e=el('div',l);if(!i)e.style.fontWeight=600;return e}));tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,ev.clientX+14))+'px';tip.style.top=Math.max(8,ev.clientY-h-12)+'px'},hide=()=>tip.style.opacity=0;
+addEventListener('scroll',hide,{passive:true});
+const S=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.append(e);return e};
+const ticks=(a,z,n)=>{const r=(z-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=r),o=[];for(let v=Math.ceil(a/s)*s;v<=z+1e-9;v+=s)o.push(+v.toFixed(6));return o};
+function line(id,o){const box=$(id);box.replaceChildren();const W=Math.max(280,box.clientWidth),Ht=o.h||230,m={l:o.ml||42,r:o.mr||14,t:12,b:26},x=v=>m.l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r),y=v=>Ht-m.b-(v-o.y[0])/(o.y[1]-o.y[0])*(Ht-m.t-m.b);
+ const s=S(box,'svg',{viewBox:`0 0 ${W} ${Ht}`,height:Ht,role:'img','aria-label':o.label});
+ if(o.band)S(s,'rect',{x:m.l,width:W-m.l-m.r,y:y(o.band[1]),height:y(o.band[0])-y(o.band[1]),fill:'var(--band)'});
+ ticks(o.y[0],o.y[1],4).forEach(v=>{S(s,'line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'var(--grid)'});S(s,'text',{x:m.l-7,y:y(v)+4,'text-anchor':'end'},o.fy(v))});
+ if(o.base!=null)S(s,'line',{x1:m.l,x2:W-m.r,y1:y(o.base),y2:y(o.base),stroke:'var(--ink2)','stroke-width':1});
+ const xt=o.xt.filter(t=>W>480||t[2]!==0);xt.forEach(t=>S(s,'text',{x:x(t[0]),y:Ht-7,'text-anchor':x(t[0])>W-30?'end':x(t[0])<m.l+12?'start':'middle'},t[1]));
+ o.series.forEach(r=>{S(s,'path',{d:r.p.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join(''),fill:'none',stroke:r.c,'stroke-width':r.w||2,'stroke-linejoin':'round','stroke-linecap':'round',...(r.dash?{'stroke-dasharray':r.dash}:{})});
+  if(r.dots)r.p.forEach(p=>S(s,'circle',{cx:x(p[0]),cy:y(p[1]),r:3,fill:r.c}));
+  if(r.end){const p=last(r.p);S(s,'circle',{cx:x(p[0]),cy:y(p[1]),r:4.5,fill:r.c,stroke:'var(--card)','stroke-width':2});const right=x(p[0])>W-90;S(s,'text',{x:x(p[0])+(right?-9:9),y:y(p[1])+(r.dy||-9),class:'lab','text-anchor':right?'end':'start'},r.end)}
+  if(r.tag){const p=r.p[r.tagAt];S(s,'text',{x:x(p[0]),y:y(p[1])+(r.tagDy||-6),'text-anchor':'middle'},r.tag)}});
+ const c=S(s,'line',{y1:m.t,y2:Ht-m.b,stroke:'var(--ink2)','stroke-width':1,opacity:0});
+ s.addEventListener('pointermove',e=>{const k=s.getBoundingClientRect(),v=o.x[0]+((e.clientX-k.left)*W/k.width-m.l)/(W-m.l-m.r)*(o.x[1]-o.x[0]),r=o.tip(Math.max(o.x[0],Math.min(o.x[1],v)));if(!r)return;c.setAttribute('x1',x(r.x));c.setAttribute('x2',x(r.x));c.setAttribute('opacity',.5);show(e,r.lines)});
+ s.addEventListener('pointerleave',()=>{hide();c.setAttribute('opacity',0)})}
+function bars(id,o){const box=$(id);box.replaceChildren();const W=Math.max(280,box.clientWidth),Ht=230,m={l:6,r:6,t:36,b:26},bw=(W-m.l-m.r)/o.d.length,mx=Math.max(...o.d.map(d=>d.v)),mn=Math.min(0,...o.d.map(d=>d.v)),y=v=>Ht-m.b-(v-mn)/(mx-mn)*(Ht-m.t-m.b);
+ const s=S(box,'svg',{viewBox:`0 0 ${W} ${Ht}`,height:Ht,role:'img','aria-label':o.label});
+ o.d.forEach((d,i)=>{const w=Math.min(46,bw-8),x=m.l+i*bw+(bw-w)/2,t=y(Math.max(0,d.v)),h=Math.max(1,Math.abs(y(d.v)-y(0)));S(s,'rect',{x,y:t,width:w,height:h,rx:Math.min(4,h/2),fill:d.f?'var(--band)':'var(--now)',stroke:'var(--now)','stroke-width':d.f?1.5:0,...(d.f?{'stroke-dasharray':'4 3'}:{})});
+  S(s,'text',{x:x+w/2,y:t-(d.s?19:6),'text-anchor':'middle',class:'lab'},d.t);if(d.s)S(s,'text',{x:x+w/2,y:t-5,'text-anchor':'middle',style:'font-size:11px'},d.s);if(W>430||o.d.length<8||(o.d.length-1-i)%2===0)S(s,'text',{x:x+w/2,y:Ht-7,'text-anchor':'middle',style:'font-size:11px'},d.k);
+  const z=S(s,'rect',{x:m.l+i*bw,y:0,width:bw,height:Ht,fill:'transparent'});z.addEventListener('pointermove',e=>show(e,d.tip));z.addEventListener('pointerleave',hide)});
+ S(s,'line',{x1:m.l,x2:W-m.r,y1:y(0),y2:y(0),stroke:'var(--line)'})}
+const near=(a,v,f=x=>x[0])=>a.reduce((p,c)=>Math.abs(f(c)-v)<Math.abs(f(p)-v)?c:p);
+const legend=(id,items)=>$(id).replaceChildren(...items.map(([t,c,d])=>{const s=el('span'),i=el('i');i.style.borderColor=c;if(d)i.style.borderTopStyle='dashed';s.append(i,t);return s}));
+const months=(a,z,step)=>{const o=[],d=new Date(a*864e5);d.setUTCDate(1);let k=0;for(;;){d.setUTCMonth(d.getUTCMonth()+1);const v=d/864e5;if(v>z)break;if(k++%step===0)o.push([v,d.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})])}return o};
+legend('lPath',[['Now','var(--now)'],['Median of ten','var(--ink)',1],['Past cycles','var(--past)']]);legend('lMu',[['Now','var(--now)'],['Median of four','var(--ink)',1],['Past cycles','var(--past)']]);legend('lDram',[['Spot','var(--now)'],['Contract','var(--alt)']]);
+function draw(){
+ const cur=sox.filter(p=>day(p[0])>=L).map(p=>[(day(p[0])-L)/7,p[1]/low.c*100]),md=H.sox[0].path.map((_,i)=>[i,med(H.sox.map(s=>s.path[i]))]);
+ line('cPath',{h:320,label:'SOX path in the 52 weeks after each P/E low',x:[0,52],y:[40,270],ml:38,base:100,fy:v=>v,xt:[[0,'Low'],[13,'13 weeks',0],[26,'26 weeks'],[39,'39 weeks',0],[52,'52 weeks']],
+  series:[...H.sox.map(s=>({p:s.path.map((v,i)=>[i,v]),c:'var(--past)',w:1.3,...(s.label==='Jan 2008'?{tag:'2008',tagAt:44,tagDy:16}:s.label==='Mar 2020'?{tag:'2020',tagAt:47,tagDy:-10}:{})})),{p:md,c:'var(--ink)',dash:'5 4'},{p:cur,c:'var(--now)',w:3,end:pct(since),dy:-10}],
+  tip:v=>{const i=Math.round(v),r=H.sox.map(s=>[s.label,s.path[i]]).sort((a,b)=>b[1]-a[1]),n=near(cur,i);return{x:i,lines:[`Week ${i}`,...(Math.abs(n[0]-i)<=.6?[`Now ${n[1].toFixed(0)}`]:[]),`Median ${md[i][1].toFixed(0)}`,`Best ${r[0][1].toFixed(0)} (${r[0][0]})`,`Worst ${last(r)[1].toFixed(0)} (${last(r)[0]})`]}}});
+ const P=pe.map(p=>[day(p[0]),p[1],p[0]]),x=[P[0][0],Math.max(last(P)[0],P[0][0]+30)],step=Math.max(1,Math.ceil((x[1]-x[0])/30/6));
+ line('cPe',{label:'SOX forward P/E',x,y:[8,Math.ceil(Math.max(...P.map(p=>p[1]))/2)*2+1],band:[8.8,17.3],fy:v=>v+'x',xt:months(x[0],x[1],step),series:[{p:P,c:'var(--now)',end:peNow[1].toFixed(1)+'x'}],tip:v=>{const p=near(P,v);return{x:p[0],lines:[fmtD(p[2],1),p[1].toFixed(1)+'x forward earnings']}}});
+ const Q=eps.map(e=>[day(e.d),e.e,e.d]),lo=Math.min(...Q.map(p=>p[1])),h=Math.max(...Q.map(p=>p[1]));
+ line('cEps',{label:'SOX implied forward EPS',x,y:[Math.floor(lo*.93/50)*50,Math.ceil(h*1.05/50)*50],fy:n0,xt:months(x[0],x[1],step),series:[{p:Q,c:'var(--now)',end:n0(E.e)}],tip:v=>{const p=near(Q,v);return{x:p[0],lines:[fmtD(p[2],1),`Implied EPS ${n0(p[1])}`]}}});
+ const sP=spot.map(p=>[day(p[0]),p[1],p[0]]),cP=con.map(p=>[day(p[0]),p[1],p[0]]),dx=[Math.min(sP[0][0],cP[0][0]),last(sP)[0]];
+ line('cDram',{label:'DDR5 spot and contract price',x:dx,y:[0,Math.ceil(Math.max(...sP.map(p=>p[1]))/10)*10+5],fy:v=>'$'+v,xt:months(dx[0],dx[1],Math.max(2,Math.ceil((dx[1]-dx[0])/30/6))),series:[{p:cP,c:'var(--alt)',dots:1},{p:sP,c:'var(--now)',dots:1}],tip:v=>{const a=near(sP,v),c=near(cP,v),p=Math.abs(a[0]-v)<=Math.abs(c[0]-v)?a:c;return{x:p[0],lines:[p===a?fmtD(p[2],1):new Date(p[2]).toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}),`${p===a?'Spot':'Contract'} $${p[1].toFixed(2)}`]}}});
+ bars('cQoq',{label:'DRAM contract price change by quarter',d:qoq.map((r,i)=>({k:r[0],v:mid(r),t:mid(r).toFixed(1).replace('.0',''),f:i>qi,tip:[r[0],`${r[1]}% to ${r[2]}% on quarter`,i>qi?'Forecast':'Latest TrendForce figure']}))});
+ bars('cRev',{label:'Micron revenue by quarter',d:[...q.map((r,i)=>({k:r[0],v:r[1],t:r[1].toFixed(0),s:i?pct(r[1]/q[i-1][1]-1):'',tip:[r[0],`$${r[1].toFixed(1)}bn`,...(i?[`${pct(r[1]/q[i-1][1]-1)} on the prior quarter`]:[])]})),{k:G.quarter,v:G.revenue,t:G.revenue.toFixed(0),s:pct(guide),f:1,tip:[G.quarter+' guidance',`$${G.revenue}bn, plus or minus $${G.plusMinus}bn`,`${pct(guide)} on the prior quarter`]}]});
+ const mc=mu.filter(p=>mL-day(p[0])<=367&&day(p[0])-mL<=366).map(p=>[(day(p[0])-mL)/30.44,p[1]/muLow[1]*100]),mm=H.mu[0].path.map((_,i)=>[i-12,med(H.mu.map(s=>s.path[i]))]);
+ line('cMu',{label:'Micron price in the 12 months either side of each P/E low',x:[-12,12],y:[0,260],ml:34,base:100,fy:v=>v,xt:[[-12,'-12 months'],[-6,'-6',0],[0,'Low'],[6,'+6',0],[12,'+12']],series:[...H.mu.map(s=>({p:s.path.map((v,i)=>[i-12,v]),c:'var(--past)',w:1.3})),{p:mm,c:'var(--ink)',dash:'5 4'},{p:mc,c:'var(--now)',w:3,end:pct(mSince),dy:-10}],tip:v=>{const i=Math.round(v),n=near(mc,i);return{x:i,lines:[i?`${i>0?'+':''}${i} months`:'Low',...(Math.abs(n[0]-i)<=.6?[`Now ${n[1].toFixed(0)}`]:[]),...H.mu.map(s=>`${s.label} ${s.path[i+12].toFixed(0)}`)]}}});
+}
+draw();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,120)});
+
+// Scenario
+$('scNote').textContent=`Change from ${n0(now[1])}. Uses implied forward EPS of ${n0(E.e)} (${fmtD(E.d)}). Past lows ranged from 8.8x to 17.3x; six to twelve months later the multiple was mostly 14x to 21x.`;
+const mult=[10,12,14,17,20];b=head($('scenario'),['EPS change',...mult.map(x=>x+'x')]);
+[0,-.1,-.2,-.3,-.4].forEach(c=>{const r=el('tr');r.append(el('td',c?pct(c):'None'));mult.forEach(k=>{const v=E.e*(1+c)*k,d=v/now[1]-1,t=el('td',null,d>=0?'up':'dn');t.style.setProperty('--a',Math.min(50,Math.abs(d)*75).toFixed(0));t.append(n0(v),el('small',pct(d)));r.append(t)});b.append(r)});
+
+// Tables
+const pp=v=>(v>0?'+':'')+v+'%',tr=(c,k)=>{const r=el('tr',null,k);c.forEach((x,i)=>r.append(el('td',x)));return r};
+const post=(w,l0,wk)=>{const p=at(w,l0+wk*7);return day(last(w)[0])>=l0+wk*7&&p?pct(p/at(w,l0)-1):null};
+const ageTxt=Math.round(wks)+' wks';
+b=head($('tSox'),['P/E low','Forward P/E','-12m','-6m','+6m','+12m','Forward EPS, next 12m']);
+H.sox.forEach(s=>b.append(tr([s.label,s.pe.toFixed(1)+'x',pp(s.m12),pp(s.m6),pp(s.p6),pp(s.p12),s.eps])));
+const mr=(a,k)=>pct(med(a.map(s=>s[k]))/100);b.append(tr(['Median','',...['m12','m6','p6','p12'].map(k=>mr(H.sox,k)),''],'med'));
+b.append(tr([fmtD(low.d,1)+', low so far',low.pe.toFixed(1)+'x',pct(s12),pct(s6),post(sox,L,26)||`${pct(since)} (${ageTxt})`,post(sox,L,52)||'pending',`${pct(E.e/low.e-1)} so far`],'now'));
+b=head($('tMu'),['P/E low','Trailing P/E','-12m','-6m','+6m','+12m']);
+H.mu.forEach(s=>b.append(tr([s.label,s.pe,pp(s.m12),pp(s.m6),pp(s.p6),pp(s.p12)])));b.append(tr(['Median','',...['m12','m6','p6','p12'].map(k=>mr(H.mu,k))],'med'));
+b.append(tr([fmtD(muLow[0],1)+', price low so far',(muLow[1]/ttm(mL)).toFixed(1)+'x',pct(m12),pct(m6),post(mu,mL,26)||`${pct(mSince)} (${Math.round((day(muNow[0])-mL)/7)} wks)`,post(mu,mL,52)||'pending'],'now'));
+$('stLede').textContent=`Highs are 52-week weekly closes. "Since low" runs from the SOX low on ${fmtD(low.d,1)}.`;
+b=head($('tStocks'),['Stock','Group','Last','From high','Since low','6m into low','6m now'],[0,1]);
+D.stocks.map(s=>{const w=s.weekly,l=last(w);return{s,l,f:l[1]/hi(w)-1,r:l[1]/at(w,L)-1,a:chg(w,L,26),n:chg(w,day(l[0]),26)}}).sort((a,z)=>a.f-z.f).forEach(o=>{const r=tr([o.s.name,o.s.group,o.l[1]>=1000?n0(o.l[1]):o.l[1].toFixed(2),...[o.f,o.r,o.a,o.n].map(v=>v==null?'n/a':pct(v))]);r.children[1].className='l';b.append(r)});
+$('main').hidden=false;draw();
+$('theme').onclick=()=>{const r=document.documentElement,d=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('semi-theme',n)}catch(e){}};
+})();
+</script></body></html>
