@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh data/data.json for the semi cycle dashboard. Standard library only.
+"""Refresh data/data.json for the semi cycle dashboard.
 
 Sources
-  1. Yahoo Finance chart API: weekly closes for SOX and ten chip stocks
+  1. Yahoo Finance through yfinance: weekly closes for SOX and ten chip stocks
   2. History of Market (CC BY 4.0 `forwardOwn` series): SOX forward P/E
   3. msmwong/memory-price-dashboard: DRAM spot, contract and TrendForce forecasts
 
@@ -14,14 +14,12 @@ import os
 import re
 import sys
 import time
-import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"
-YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{}?range=2y&interval=1wk"
 HOM = "https://historyofmarket.com/api/sectors/forward-pe.json"
 MEMORY = "https://raw.githubusercontent.com/msmwong/memory-price-dashboard/HEAD/data/data.json"
 KEEP_WEEKS = 80
@@ -41,26 +39,35 @@ def fetch_json(url, retries=2):
             time.sleep(4 * (attempt + 1))
 
 
-def parse_yahoo(payload):
-    """Weekly closes as [[date, close]], dated at the week's Friday or the latest trade."""
-    res = payload["chart"]["result"][0]
-    offset = timedelta(seconds=res["meta"].get("gmtoffset", 0))
+def daily_closes(symbol):
+    """Two years of daily closes as [(date, close)], oldest first."""
+    import yfinance as yf
+    ticker = yf.Ticker(symbol)
+    closes = ticker.history(period="2y", interval="1d", auto_adjust=False)["Close"].dropna()
+    rows = [(ts.date(), float(v)) for ts, v in closes.items()]
+    # Yahoo sometimes leaves out the latest session's bar; the quote still has it.
+    meta = ticker.get_history_metadata() or {}
+    price, when = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    if rows and price and isinstance(when, (int, float)):
+        d = (datetime.fromtimestamp(when, tz=timezone.utc)
+             + timedelta(seconds=meta.get("gmtoffset") or 0)).date()
+        if d > rows[-1][0]:
+            rows.append((d, float(price)))
+    return rows
 
-    def local(ts):
-        return (datetime.fromtimestamp(ts, tz=timezone.utc) + offset).date()
 
-    latest = local(res["meta"]["regularMarketTime"])
-    weeks = {}
-    for ts, close in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]):
-        if close is None:
-            continue
-        d = local(ts)
-        friday = d - timedelta(days=d.weekday()) + timedelta(days=4)
-        weeks[friday] = [min(friday, latest).isoformat(), round(float(close), 3)]
-    rows = [weeks[k] for k in sorted(weeks)]
-    if len(rows) < 53:
-        raise ValueError(f"only {len(rows)} weekly closes")
-    return rows[-KEEP_WEEKS:]
+def to_weekly(rows):
+    """Last close of each week as [[date, close]], dated Friday or the latest session."""
+    if not rows:
+        raise ValueError("no closes returned")
+    latest, weeks = rows[-1][0], {}
+    for d, close in rows:
+        friday = d + timedelta(days=4 - d.weekday())
+        weeks[friday] = [min(friday, latest).isoformat(), round(close, 3)]
+    out = [weeks[k] for k in sorted(weeks)]
+    if len(out) < 53:
+        raise ValueError(f"only {len(out)} weekly closes")
+    return out[-KEEP_WEEKS:]
 
 
 def parse_pe(payload):
@@ -98,7 +105,7 @@ def parse_memory(payload):
             "qoq": [[q, *qoq[q]] for q in order]}
 
 
-def refresh(data, get=fetch_json):
+def refresh(data, get=fetch_json, closes=daily_closes):
     errors = []
 
     def attempt(name, fn):
@@ -109,7 +116,7 @@ def refresh(data, get=fetch_json):
             print(f"::warning::{name} not refreshed: {e}")
 
     def prices(symbol):
-        return parse_yahoo(get(YAHOO.format(urllib.parse.quote(symbol))))
+        return to_weekly(closes(symbol))
 
     def merge_pe():
         merged = {d: v for d, v in data["soxPe"]}

@@ -27,7 +27,7 @@ To edit it directly: add the new quarter to `quarters`, replace `guide`, and add
 
 ## Daily update
 
-`.github/workflows/daily-update.yml` runs every day at 22:47 UTC (06:47 Hong Kong time). Prices do not change at weekends, but DRAM quotes can. It runs the tests, then `scripts/update.py`, and commits `data/data.json`. No packages or secrets are needed. If a source fails, the old values stay and the page says which one.
+`.github/workflows/daily-update.yml` runs every day at 22:47 UTC (06:47 Hong Kong time). Prices do not change at weekends, but DRAM quotes can. It runs the tests, then `scripts/update.py`, and commits `data/data.json`. Prices come through `yfinance`; no secrets are needed. If a source fails, the old values stay and the page says which one.
 
 ## Sources and limits
 
