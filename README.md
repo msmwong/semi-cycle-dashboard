@@ -18,10 +18,12 @@ The low is found automatically: it is the weekly close with the lowest SOX forwa
 | File | Contents | Updated |
 |---|---|---|
 | `data/data.json` | Weekly prices, forward P/E, DRAM prices | Daily, by GitHub Actions |
-| `data/manual.json` | Micron revenue, guidance, trailing EPS | By hand after each Micron report |
+| `data/manual.json` | Micron revenue, guidance, trailing EPS | On request after each Micron report |
 | `data/history.json` | Past cycles, rebased to 100 at each low | Fixed |
 
-After a Micron report, add the new quarter to `quarters`, replace `guide`, and add a `ttmEps` entry with the report date.
+Items marked † on the page come from `manual.json`. The page shows the wording to send Claude, and turns into a reminder 13 weeks after the last report.
+
+To edit it directly: add the new quarter to `quarters`, replace `guide`, and add a `ttmEps` entry with the report date.
 
 ## Daily update
 

@@ -34,6 +34,7 @@ tr.now td{background:var(--soft);font-weight:700}tr.med td{font-weight:700;borde
 td.up{background:color-mix(in srgb,var(--alt) calc(var(--a)*1%),#fff)}td.dn{background:color-mix(in srgb,var(--now) calc(var(--a)*1%),#fff)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chip{font:inherit;font-size:.95rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer}.chip[aria-pressed=true]{background:#c42c73;color:#fff;border-color:#c42c73}
 button:focus-visible,a:focus-visible{outline:3px solid #ffd166;outline-offset:2px}.stack>*+*{margin-top:18px}.stack h3{margin-bottom:8px}a{color:var(--alt)}
+.ask{background:#fff;border:2px dashed #e6a8c6;border-radius:14px;padding:14px 16px;margin-top:12px}.ask p{color:var(--ink2);margin:4px 0}.ask.due{border-color:#c42c73;background:var(--soft)}.ask.due #askWhen{color:#9c1c1c;font-weight:700}.magic{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 14px;margin-top:8px}.magic q{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}@media(max-width:640px){.magic{flex-direction:column;align-items:flex-start}}
 .warn{background:#fff;border:1px dashed #e0b84f;border-radius:12px;padding:10px 14px;margin-top:12px}
 footer{max-width:1000px;margin:0 auto;padding:10px 20px 40px;color:var(--ink2);font-size:.9rem}footer p+p{margin-top:8px}
 @media(max-width:860px){.glance{grid-template-columns:1fr 1fr}.glance .card:last-child{grid-column:1/-1}.three{grid-template-columns:1fr 1fr}}
@@ -59,13 +60,15 @@ footer{max-width:1000px;margin:0 auto;padding:10px 20px 40px;color:var(--ink2);f
 <section id="memory"><h2>💾 Memory</h2><p class="lede" id="memLede"></p>
 <div class="g2"><div class="card"><h3>DDR5 16Gb: spot against contract</h3><p class="note">USD per chip. Contract is monthly with gaps</p><div class="chart" id="cDram"></div><div class="legend" id="lDram"></div></div>
 <div class="card"><h3>DRAM contract price change</h3><p class="note">Conventional DRAM, % on quarter, midpoint of TrendForce range</p><div class="chart" id="cQoq"></div></div>
-<div class="card"><h3>Micron revenue</h3><p class="note">$bn by fiscal quarter, with growth on the prior quarter</p><div class="chart" id="cRev"></div></div>
-<div class="card"><h3>Micron around its P/E lows</h3><p class="note">Low = 100. Past cycles use month-ends</p><div class="chart" id="cMu"></div><div class="legend" id="lMu"></div></div></div></section>
+<div class="card"><h3>Micron revenue †</h3><p class="note">$bn by fiscal quarter, with growth on the prior quarter</p><div class="chart" id="cRev"></div></div>
+<div class="card"><h3>Micron around its P/E lows</h3><p class="note">Low = 100. Past cycles use month-ends</p><div class="chart" id="cMu"></div><div class="legend" id="lMu"></div></div></div>
+<div class="ask" id="ask"><h3>† Micron figures: ask Claude after each report</h3><p id="askWhen"></p><p>Send Claude these words:</p><div class="magic"><q id="magic">Update Micron in my semi cycle dashboard (msmwong/semi-cycle-dashboard). Take the new quarter's revenue, the next quarter's guidance and trailing EPS from Micron's latest earnings release, edit data/manual.json and push it to GitHub.</q><button class="chip" id="copy" type="button">Copy</button></div></div></section>
 <section id="history"><h2>🪐 Past cycles</h2><p class="lede">Returns are measured to and from the P/E low. The current row treats the lowest reading so far as the bottom, which can only be confirmed later.</p>
 <div class="stack"><div><h3>SOX</h3><div class="scroll"><table id="tSox"></table></div></div><div><h3>Micron</h3><div class="scroll"><table id="tMu"></table></div></div></div></section>
 <section id="stocks"><h2>🏷️ Stocks</h2><p class="lede" id="stLede"></p><div class="chips" id="chips" role="group" aria-label="Stock group"></div><div class="scroll"><table id="tStocks"></table></div></section>
 </main>
-<footer><p>Prices: Yahoo Finance, weekly closes. Forward P/E from August 2026: <a href="https://historyofmarket.com/semi/semi-fwdpe/">History of Market</a> (CC BY 4.0). Past P/E lows are rounded readings from the same site. DRAM: <a href="https://github.com/msmwong/memory-price-dashboard">Memory Price Dashboard</a>, which collects TrendForce and other public quotes. Micron: company releases, updated by hand each quarter.</p>
+<footer><p>Prices: Yahoo Finance, weekly closes. Forward P/E from August 2026: <a href="https://historyofmarket.com/semi/semi-fwdpe/">History of Market</a> (CC BY 4.0). Past P/E lows are rounded readings from the same site. DRAM: <a href="https://github.com/msmwong/memory-price-dashboard">Memory Price Dashboard</a>, which collects TrendForce and other public quotes. Micron: company releases.</p>
+<p>† Not part of the daily refresh. Ask Claude to update it after each Micron report, using the <a href="#ask">words in the Memory section</a>.</p>
 <p>Implied EPS also moves when index weights change. Ten SOX cases and four Micron cases are small samples. This page is for research and is not investment advice.</p></footer>
 <div id="tip" role="status"></div>
 <script>/*INLINE*/</script>
@@ -107,14 +110,14 @@ const lows=[
 ['SOX flat or down over 12 months into the low',pct(s12),'0% to -35%',s12<=0],
 ['SOX has held above the low since',`${pct(since)} after ${wks.toFixed(0)} weeks`,'held in eight of ten',held],
 ['Micron down over 12 months into its low',pct(m12),'-12% to -56%',m12<=-.1],
-['Micron has guided revenue down 20% or more',`${pct(guide)} for ${G.quarter}`,'seen at the 2018 and 2022 lows',guide<=-.2]];
+['Micron has guided revenue down 20% or more †',`${pct(guide)} for ${G.quarter}`,'seen at the 2018 and 2022 lows',guide<=-.2]];
 const warns=[
 ['Implied forward EPS is 3% or more below its peak',epsOff>-.0005?'at its high':`${pct(epsOff,1)} from ${fmtD(epsPk.d)}`,epsOff<=-.03],
 ['DRAM spot is 5% or more below its peak',`${pct(sp[1]/spPk[1]-1)} from ${fmtD(spPk[0])}`,sp[1]/spPk[1]<=.95],
 ['DDR5 spot has fallen below contract',`$${sp[1].toFixed(2)} against $${cn[1].toFixed(2)}`,prem<0],
 ['DRAM contract price rises are slowing',`${pct(mid(qoq[qi])/100,1)} in ${qoq[qi][0]}, ${pct(mid(qn)/100,1)} forecast for ${qn[0]}`,mid(qn)<mid(qoq[qi])],
 ['DRAM contract prices are forecast to fall',`${pct(mid(qn)/100,1)} forecast for ${qn[0]}`,mid(qn)<0],
-['Micron revenue growth is slowing',`${pct(gPrev)} last quarter, ${pct(guide)} guided`,guide<gPrev]];
+['Micron revenue growth is slowing †',`${pct(gPrev)} last quarter, ${pct(guide)} guided`,guide<gPrev]];
 const yes=lows.filter(x=>x[3]).length,on=warns.filter(x=>x[2]).length;
 $('verdict').textContent=`${yes} of ${lows.length} features of past lows are present, and ${on} of ${warns.length} downturn warnings are on. `+(epsOff>-.03?'Forward earnings estimates have not been cut yet.':'Forward earnings estimates have started to fall.');
 $('lowIntro').textContent=`The low so far is ${fmtD(low.d,1)}, when SOX traded at ${low.pe.toFixed(1)}x forward earnings.`;
@@ -123,12 +126,19 @@ let b;
 lows.forEach(x=>{const c=el('div',null,'card feat'),p=el('p'),v=x[3]==null?['Too early','wait']:x[3]?['✓ Present','yes']:['✕ Missing','no'];p.append(el('b',x[1]));c.append(el('span',v[0],'badge '+v[1]),el('h3',x[0]),p,el('p','Past lows: '+x[2]));$('lows').append(c)});
 warns.forEach(x=>{const c=el('div',null,'phase'),g=el('div');g.append(el('h3',x[0]),el('p',x[1][0].toUpperCase()+x[1].slice(1)));c.append(g,el('span',x[2]?'▲ On':'○ Off','badge '+(x[2]?'on':'no')));$('warns').append(c)});
 const hi=w=>Math.max(...w.filter(p=>day(now[0])-day(p[0])<=371).map(p=>p[1]));
-[['SOX',n0(now[1]),`${pct(now[1]/hi(sox)-1)} from 52-week closing high`],['Forward P/E',peNow[1].toFixed(1)+'x',`Low so far ${low.pe.toFixed(1)}x`],['Implied forward EPS',n0(E.e),`${pct(E.e/eps[0].e-1)} since ${fmtD(eps[0].d)}`],['Micron','$'+n0(muNow[1]),`${pct(muNow[1]/hi(mu)-1)} from high, ${(muNow[1]/ttm(day(muNow[0]))).toFixed(1)}x trailing`],['DDR5 spot premium',pct(prem,1),`Spot over contract, ${fmtD(sp[0])}`]].forEach(t=>{const d=el('div',null,'card');d.append(el('div',t[0],'k'),el('div',t[1],'v'),el('div',t[2],'d'));$('tiles').append(d)});
+[['SOX',n0(now[1]),`${pct(now[1]/hi(sox)-1)} from 52-week closing high`],['Forward P/E',peNow[1].toFixed(1)+'x',`Low so far ${low.pe.toFixed(1)}x`],['Implied forward EPS',n0(E.e),`${pct(E.e/eps[0].e-1)} since ${fmtD(eps[0].d)}`],['Micron','$'+n0(muNow[1]),`${pct(muNow[1]/hi(mu)-1)} from high, ${(muNow[1]/ttm(day(muNow[0]))).toFixed(1)}x trailing †`],['DDR5 spot premium',pct(prem,1),`Spot over contract, ${fmtD(sp[0])}`]].forEach(t=>{const d=el('div',null,'card');d.append(el('div',t[0],'k'),el('div',t[1],'v'),el('div',t[2],'d'));$('tiles').append(d)});
 
 // Text
 const wi=Math.min(52,Math.round(wks)),mw=med(H.sox.map(s=>s.path[wi]))/100-1,m26=med(H.sox.map(s=>s.p6))/100,m52=med(H.sox.map(s=>s.p12))/100;
 $('soxLede').textContent=`SOX has moved ${pct(since)} from the low in ${Math.round(wks)} weeks. The past median at this point was ${pct(mw)}. The median path from here points to about ${n0(Math.round(low.c*(1+m26)/50)*50)} six months after the low and ${n0(Math.round(low.c*(1+m52)/50)*50)} after twelve.`;
 $('memLede').textContent=`DDR5 spot has ${sp[1]<spPk[1]?`fallen ${Math.abs((sp[1]/spPk[1]-1)*100).toFixed(0)}% since ${fmtD(spPk[0])}`:'made a new high'} and now trades ${prem<0?'below':'above'} the latest contract price (${new Date(cn[0]).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}). Micron has moved ${pct(mSince)} from its ${fmtD(muLow[0])} low, against a past median of ${pct(med(H.mu.map(s=>s.p6))/100)} after six months.`;
+
+// Micron reminder: reports come about 13 weeks apart
+const next=day(G.issued)+91,due=Date.now()/864e5>=next,mon=new Date(next*864e5).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+$('ask').classList.toggle('due',due);
+$('askWhen').textContent=due?`An update is probably due. These figures date from ${fmtD(G.issued,1)}, and Micron reports about every 13 weeks.`:`Everything marked † uses Micron's ${fmtD(G.issued,1)} report and does not refresh daily. The next report should come around ${mon}.`;
+if(due){const w=el('div',null,'warn'),l=el('a','See what to send Claude');l.href='#ask';w.append('Micron figures (†) are probably due an update. ',l);$('errors').append(w)}
+$('copy').onclick=async()=>{const c=$('copy');try{await navigator.clipboard.writeText($('magic').textContent);c.textContent='Copied'}catch(e){const g=getSelection();g.selectAllChildren($('magic'));c.textContent='Selected'}setTimeout(()=>c.textContent='Copy',2000)};
 
 // Charts
 const tip=$('tip');const show=(ev,lines)=>{tip.replaceChildren(...lines.map((l,i)=>{const e=el('div',l);if(!i)e.style.fontWeight=600;return e}));tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,ev.clientX+14))+'px';tip.style.top=Math.max(8,ev.clientY-h-12)+'px'},hide=()=>tip.style.opacity=0;
@@ -189,7 +199,7 @@ b=head($('tSox'),['P/E low','Forward P/E','-12m','-6m','+6m','+12m','Forward EPS
 H.sox.forEach(s=>b.append(tr([s.label,s.pe.toFixed(1)+'x',pp(s.m12),pp(s.m6),pp(s.p6),pp(s.p12),s.eps])));
 const mr=(a,k)=>pct(med(a.map(s=>s[k]))/100);b.append(tr(['Median','',...['m12','m6','p6','p12'].map(k=>mr(H.sox,k)),''],'med'));
 b.append(tr([fmtD(low.d,1)+', low so far',low.pe.toFixed(1)+'x',pct(s12),pct(s6),post(sox,L,26)||`${pct(since)} (${ageTxt})`,post(sox,L,52)||'pending',`${pct(E.e/low.e-1)} so far`],'now'));
-b=head($('tMu'),['P/E low','Trailing P/E','-12m','-6m','+6m','+12m']);
+b=head($('tMu'),['P/E low','Trailing P/E †','-12m','-6m','+6m','+12m']);
 H.mu.forEach(s=>b.append(tr([s.label,s.pe,pp(s.m12),pp(s.m6),pp(s.p6),pp(s.p12)])));b.append(tr(['Median','',...['m12','m6','p6','p12'].map(k=>mr(H.mu,k))],'med'));
 b.append(tr([fmtD(muLow[0],1)+', price low so far',(muLow[1]/ttm(mL)).toFixed(1)+'x',pct(m12),pct(m6),post(mu,mL,26)||`${pct(mSince)} (${Math.round((day(muNow[0])-mL)/7)} wks)`,post(mu,mL,52)||'pending'],'now'));
 $('stLede').textContent=`Highs are 52-week weekly closes. "Since low" runs from the SOX low on ${fmtD(low.d,1)}.`;
